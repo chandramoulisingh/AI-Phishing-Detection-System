@@ -3,235 +3,371 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PhishGuard | AI Phishing Detection & Threat Intelligence</title>
+    <title>PHISHGUARD — AI-Powered Phishing Detection System</title>
+    <meta name="description" content="Cinematic cybersecurity platform engineered to detect and neutralize deceptive URLs before they compromise your digital safety.">
 
-    <!-- Official Lenis Recommended CSS -->
+    <!-- Fonts: Heavy Display & Precision Monospace -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+
+    <!-- Official Lenis Smooth Scroll Recommended CSS -->
     <link rel="stylesheet" href="https://unpkg.com/lenis@1/dist/lenis.css">
 
+    <!-- Main Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+<body class="cyber-body">
 
-<body>
+    <!-- Top Scroll Progress Bar -->
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
-    <!-- 3D Shield Background Animation Canvas -->
-    <canvas id="shieldCanvas" class="shield-canvas" aria-hidden="true"></canvas>
-    <div class="ambient-glow" aria-hidden="true"></div>
-    <div class="vignette-overlay" aria-hidden="true"></div>
-
-    <!-- Minimalist Cinematic HUD Header -->
-    <header class="hud-header">
-        <div class="hud-brand" onclick="jumpToScene(0)" role="button" tabindex="0">
-            <span class="brand-pulse"></span>
-            <span class="brand-name">Phish<span class="brand-accent">Guard.</span></span>
-            <span class="hud-status">AI ENGINE // ACTIVE</span>
+    <!-- Minimalist HUD Navigation Header -->
+    <header class="hud-nav" id="hudNav">
+        <div class="hud-brand" onclick="scrollToSection('intro')" role="button" tabindex="0">
+            <span class="hud-brand-dot"></span>
+            <span class="hud-brand-title">PHISHGUARD</span>
         </div>
 
-        <nav class="hud-nav" aria-label="Scene navigation">
-            <button class="hud-pill active" onclick="jumpToScene(0)" data-scene="0">
-                <span class="pill-num">01</span>
-                <span class="pill-title">INTRO</span>
-            </button>
-            <button class="hud-pill" onclick="jumpToScene(1)" data-scene="1">
-                <span class="pill-num">02</span>
-                <span class="pill-title">THREAT</span>
-            </button>
-            <button class="hud-pill" onclick="jumpToScene(2)" data-scene="2">
-                <span class="pill-num">03</span>
-                <span class="pill-title">NEURAL</span>
-            </button>
-            <button class="hud-pill" onclick="jumpToScene(3)" data-scene="3">
-                <span class="pill-num">04</span>
-                <span class="pill-title">SCANNER</span>
-            </button>
-            <button class="hud-pill" onclick="jumpToScene(4)" data-scene="4">
-                <span class="pill-num">05</span>
-                <span class="pill-title">PROMISE</span>
-            </button>
+        <nav class="hud-links" aria-label="Main Navigation">
+            <a href="#intro" class="hud-link active" data-section="intro"><span class="hud-num">01</span> INTRO</a>
+            <a href="#threat" class="hud-link" data-section="threat"><span class="hud-num">02</span> THREAT</a>
+            <a href="#tech" class="hud-link" data-section="tech"><span class="hud-num">03</span> AI TECH</a>
+            <a href="#scanner" class="hud-link" data-section="scanner"><span class="hud-num">04</span> SCANNER</a>
+            <a href="#promise" class="hud-link" data-section="promise"><span class="hud-num">05</span> PROMISE</a>
         </nav>
 
         <div class="hud-actions">
-            <button class="hud-scan-btn" onclick="jumpToScene(3)">
-                <span class="btn-dot"></span>
+            <button class="hud-scan-cta" onclick="scrollToSection('scanner')">
+                <span class="btn-radar"></span>
                 <span>SCAN URL</span>
             </button>
         </div>
+
+        <!-- Mobile Menu Toggle -->
+        <button class="hud-mobile-toggle" id="mobileMenuToggle" aria-label="Toggle navigation menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
     </header>
 
-    <!-- Scroll Runway Track (Gives Lenis the physical runway to drive progress 0.0 -> 1.0) -->
-    <div class="scroll-track" id="scrollTrack"></div>
+    <!-- Mobile Drawer Navigation -->
+    <div class="hud-mobile-drawer" id="mobileDrawer">
+        <a href="#intro" class="mobile-nav-link" onclick="closeMobileMenu()"><span class="hud-num">01</span> INTRO</a>
+        <a href="#threat" class="mobile-nav-link" onclick="closeMobileMenu()"><span class="hud-num">02</span> THE THREAT</a>
+        <a href="#tech" class="mobile-nav-link" onclick="closeMobileMenu()"><span class="hud-num">03</span> AI TECHNOLOGY</a>
+        <a href="#scanner" class="mobile-nav-link" onclick="closeMobileMenu()"><span class="hud-num">04</span> URL SCANNER</a>
+        <a href="#promise" class="mobile-nav-link" onclick="closeMobileMenu()"><span class="hud-num">05</span> OUR PROMISE</a>
+    </div>
 
-    <!-- Fixed Viewport Stage (Narrative scenes fade & float around the central shield) -->
-    <main class="viewport-stage" id="viewportStage">
+    <main class="page-container">
 
         <!-- ==============================================
-             SCENE 1: INTRODUCTION
+             SECTION 01 — INTRO / LANDING (Readymag Reference)
              ============================================== -->
-        <section class="scene scene-intro" id="scene-0" aria-label="Introduction">
-            <div class="scene-content scene-content-center">
-                <div class="scene-overline">
-                    <span class="hud-line"></span>
-                    <span>AI-POWERED CYBER DEFENSE</span>
-                    <span class="hud-line"></span>
+        <section class="section section-intro" id="intro" aria-label="Introduction">
+            <!-- Dangling Metallic Fishing Hook (Top Right) -->
+            <div class="hook-container" id="hookContainer" aria-hidden="true">
+                <img src="{{ url_for('static', filename='hook.png') }}" alt="" class="hook-img">
+            </div>
+
+            <!-- Central Hero Stage -->
+            <div class="intro-stage">
+                <!-- Massive Title & Layered Animated Fish -->
+                <div class="brand-hero-wrap">
+                    <!-- Animated Fish Asset (Readymag reference) -->
+                    <div class="hero-fish-track" id="heroFishTrack">
+                        <img src="{{ url_for('static', filename='fish.gif') }}" alt="PhishGuard Cyber Fish" class="hero-fish-img" id="heroFishImg">
+                    </div>
+
+                    <!-- Bold Hero Title -->
+                    <h1 class="hero-title" aria-label="PHISHGUARD">PHISHGUARD</h1>
                 </div>
 
-                <h1 class="scene-headline">
-                    Your Digital World.<br>
-                    <span class="text-glow">Protected.</span>
-                </h1>
+                <!-- Subtitle aligned under right side of title -->
+                <div class="hero-subtitle-wrap">
+                    <p class="hero-subtitle">AI-POWERED PHISHING DETECTION SYSTEM</p>
+                </div>
+            </div>
 
-                <p class="scene-subtext">
-                    An autonomous threat detection engine continuously analyzing web destinations.
-                    Engineered to neutralize deceptive links before they reach your browser.
-                </p>
+            <!-- Bottom Center Scroll Indicator -->
+            <a href="#threat" class="scroll-cue" onclick="scrollToSection('threat'); return false;" aria-label="Scroll to The Threat section">
+                <span class="scroll-arrow">↓</span>
+            </a>
+        </section>
 
-                <div class="scroll-indicator">
-                    <span class="mouse-icon">
-                        <span class="wheel-dot"></span>
-                    </span>
-                    <span class="scroll-prompt">SCROLL TO EXPLORE</span>
+
+        <!-- ==============================================
+             SECTION 02 — THE THREAT
+             ============================================== -->
+        <section class="section section-threat" id="threat" aria-label="The Threat">
+            <div class="section-inner">
+                <div class="section-tag" data-reveal>
+                    <span class="tag-bullet"></span>
+                    <span>02 / THE THREAT</span>
+                </div>
+
+                <div class="threat-headline-wrap" data-reveal>
+                    <h2 class="section-headline threat-headline">
+                        ONE CLICK.<br>
+                        <span class="text-accent">CAN COST EVERYTHING.</span>
+                    </h2>
+                    <p class="section-lead">
+                        Behind a familiar logo, a trusted message, or a seemingly harmless link could be a carefully designed trap.
+                    </p>
+                </div>
+
+                <!-- Visual Suspicious URL Intercept Terminal -->
+                <div class="suspicious-terminal" data-reveal>
+                    <div class="terminal-bar">
+                        <div class="terminal-dots">
+                            <span class="term-dot dot-red"></span>
+                            <span class="term-dot dot-amber"></span>
+                            <span class="term-dot dot-green"></span>
+                        </div>
+                        <span class="terminal-meta">HEURISTIC INTERCEPT PROTOCOL // V2.4</span>
+                        <span class="terminal-status-live">INTERCEPTED</span>
+                    </div>
+
+                    <div class="terminal-window-body">
+                        <div class="alert-status-banner">
+                            <span class="alert-icon">⚠️</span>
+                            <span class="alert-title">SUSPICIOUS URL DETECTED</span>
+                        </div>
+
+                        <div class="intercepted-url-box">
+                            <span class="url-protocol">https://</span><span class="url-spoof">secure-account-verify.banking-auth.xyz</span><span class="url-path">/auth/signin?token=928df1</span>
+                        </div>
+
+                        <div class="threat-classification-tag">
+                            <span class="classification-pulse"></span>
+                            <span>POTENTIAL PHISHING ATTEMPT</span>
+                        </div>
+
+                        <div class="terminal-details-grid">
+                            <div class="term-detail">
+                                <span class="term-detail-label">LEXICAL ENTROPY</span>
+                                <span class="term-detail-val val-warn">HIGH // ANOMALOUS</span>
+                            </div>
+                            <div class="term-detail">
+                                <span class="term-detail-label">DOMAIN HOMOGRAPH</span>
+                                <span class="term-detail-val val-crit">DETECTED // UNMATCHED TLD</span>
+                            </div>
+                            <div class="term-detail">
+                                <span class="term-detail-label">HOST IP REPUTATION</span>
+                                <span class="term-detail-val val-warn">UNCONFIRMED ORIGIN</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Threat Explanations Grid -->
+                <div class="threats-grid">
+                    <div class="threat-card" data-reveal>
+                        <span class="threat-num">01</span>
+                        <h3 class="threat-title">IDENTITY THEFT</h3>
+                        <p class="threat-desc">Personal information stolen through deceptive forms and credential harvesters.</p>
+                    </div>
+
+                    <div class="threat-card" data-reveal>
+                        <span class="threat-num">02</span>
+                        <h3 class="threat-title">FINANCIAL LOSS</h3>
+                        <p class="threat-desc">Credentials and financial access compromised through fake checkout portals.</p>
+                    </div>
+
+                    <div class="threat-card" data-reveal>
+                        <span class="threat-num">03</span>
+                        <h3 class="threat-title">DATA BREACH</h3>
+                        <p class="threat-desc">Sensitive corporate and personal data exposed to unauthorized malicious actors.</p>
+                    </div>
+
+                    <div class="threat-card" data-reveal>
+                        <span class="threat-num">04</span>
+                        <h3 class="threat-title">ACCOUNT TAKEOVER</h3>
+                        <p class="threat-desc">Complete administrative access to vital accounts lost through stolen session tokens.</p>
+                    </div>
+                </div>
+
+                <!-- Threat Closing Statement -->
+                <div class="threat-closing-banner" data-reveal>
+                    <p class="closing-statement">
+                        TRUST IS THE WEAPON.<br>
+                        <span class="text-accent">DETECTION IS THE DEFENCE.</span>
+                    </p>
                 </div>
             </div>
         </section>
 
 
         <!-- ==============================================
-             SCENE 2: THE PROBLEM (Left Flank)
+             SECTION 03 — AI TECHNOLOGY
              ============================================== -->
-        <section class="scene scene-problem" id="scene-1" aria-label="The Threat Surface">
-            <div class="scene-content scene-content-left">
-                <div class="scene-overline text-alert">
-                    <span class="hud-dot alert-dot"></span>
-                    <span>THE DECEPTION SURFACE</span>
+        <section class="section section-tech" id="tech" aria-label="AI Technology">
+            <div class="section-inner">
+                <div class="section-tag" data-reveal>
+                    <span class="tag-bullet"></span>
+                    <span>03 / AI TECHNOLOGY</span>
                 </div>
 
-                <h2 class="scene-headline">
-                    Not Every Link Is<br>
-                    <span class="text-alert">What It Seems.</span>
-                </h2>
+                <div class="tech-headline-wrap" data-reveal>
+                    <h2 class="section-headline tech-headline">
+                        BEYOND THE SURFACE.<br>
+                        <span class="text-accent">BEHIND EVERY URL.</span>
+                    </h2>
+                    <p class="section-lead">
+                        Every hyperlink contains subtle structural signatures. Our detection sequence deconstructs incoming destinations across four specialized analytical phases.
+                    </p>
+                </div>
 
-                <p class="scene-subtext">
-                    Over 91% of modern cyber breaches originate from deceptive URLs.
-                    Adversaries deploy synthetic lookalike domains, weaponized subpaths,
-                    and homograph exploits that bypass conventional firewalls undetected.
-                </p>
+                <!-- Visual URL Detection Process Sequence (4 Steps) -->
+                <div class="pipeline-sequence">
+                    <div class="pipeline-step" data-reveal>
+                        <div class="step-header">
+                            <span class="step-num">01</span>
+                            <span class="step-line"></span>
+                            <span class="step-icon">↳</span>
+                        </div>
+                        <h3 class="step-title">URL INPUT</h3>
+                        <p class="step-desc">A suspicious URL enters the detection system via user query or automated network proxy intercept.</p>
+                        <div class="step-telemetry">
+                            <code>PAYLOAD_RECEIVED // UTF-8 PARSED</code>
+                        </div>
+                    </div>
 
-                <div class="telemetry-deck">
-                    <div class="telemetry-card">
-                        <div class="tel-number text-alert">91%</div>
-                        <div class="tel-caption">Attacks Initiate via Deceptive Links</div>
+                    <div class="pipeline-step" data-reveal>
+                        <div class="step-header">
+                            <span class="step-num">02</span>
+                            <span class="step-line"></span>
+                            <span class="step-icon">⚲</span>
+                        </div>
+                        <h3 class="step-title">FEATURE EXTRACTION</h3>
+                        <p class="step-desc">The system analyzes URL characteristics, structure, length, symbols, subdomains, entropy and suspicious token patterns.</p>
+                        <div class="step-telemetry">
+                            <code>N-GRAMS // STRUCTURAL DECOMPOSITION</code>
+                        </div>
                     </div>
-                    <div class="telemetry-card">
-                        <div class="tel-number">&lt; 0.2s</div>
-                        <div class="tel-caption">Time to Compromise on Landing</div>
+
+                    <div class="pipeline-step" data-reveal>
+                        <div class="step-header">
+                            <span class="step-num">03</span>
+                            <span class="step-line"></span>
+                            <span class="step-icon">⚡</span>
+                        </div>
+                        <h3 class="step-title">MACHINE LEARNING</h3>
+                        <p class="step-desc">Extracted features are evaluated by an algorithmic classification model designed to distinguish benign links from deceptive mimics.</p>
+                        <div class="step-telemetry">
+                            <code>VECTOR_ANALYSIS // PIPELINE EVALUATION</code>
+                        </div>
                     </div>
-                    <div class="telemetry-card">
-                        <div class="tel-number text-icy">3.4M+</div>
-                        <div class="tel-caption">Zero-Day Clones Created Monthly</div>
+
+                    <div class="pipeline-step" data-reveal>
+                        <div class="step-header">
+                            <span class="step-num">04</span>
+                            <span class="step-line"></span>
+                            <span class="step-icon">🛡</span>
+                        </div>
+                        <h3 class="step-title">RISK ANALYSIS</h3>
+                        <p class="step-desc">The system generates an actionable classification, threat level verdict, and diagnostic indicator report.</p>
+                        <div class="step-telemetry">
+                            <code>VERDICT_COMPILED // THREAT MATRIX READY</code>
+                        </div>
                     </div>
+                </div>
+
+                <!-- Pipeline Status Card -->
+                <div class="pipeline-status-card" data-reveal>
+                    <span class="status-pulse"></span>
+                    <span class="status-text">INTELLIGENCE PIPELINE ARCHITECTURE // MODULAR PYTHON ENGINE READY FOR LIVE MODEL INFERENCE</span>
                 </div>
             </div>
         </section>
 
 
         <!-- ==============================================
-             SCENE 3: THE TECHNOLOGY (Right Flank)
+             SECTION 04 — URL SCANNER
              ============================================== -->
-        <section class="scene scene-tech" id="scene-2" aria-label="Machine Learning Architecture">
-            <div class="scene-content scene-content-right">
-                <div class="scene-overline text-icy">
-                    <span class="hud-dot icy-dot"></span>
-                    <span>NEURAL DEFENSE ARCHITECTURE</span>
+        <section class="section section-scanner" id="scanner" aria-label="URL Scanner">
+            <div class="section-inner">
+                <div class="section-tag" data-reveal>
+                    <span class="tag-bullet"></span>
+                    <span>04 / URL SCANNER</span>
                 </div>
 
-                <h2 class="scene-headline">
-                    Intelligence Behind<br>
-                    <span class="text-icy">Every Click.</span>
-                </h2>
-
-                <p class="scene-subtext">
-                    PhishGuard dissects URL payloads through multi-layer algorithmic heuristics,
-                    evaluating structural anomalies and domain entropy to identify synthetic fraud in real time.
-                </p>
-
-                <div class="tech-nodes">
-                    <div class="tech-row">
-                        <span class="node-id">01 //</span>
-                        <div class="node-body">
-                            <h4>Lexical Entropy Evaluation</h4>
-                            <p>Detects algorithmic randomness and suspicious token distributions.</p>
-                        </div>
-                    </div>
-                    <div class="tech-row">
-                        <span class="node-id">02 //</span>
-                        <div class="node-body">
-                            <h4>Homoglyph Character Defense</h4>
-                            <p>Unmasks spoofed internationalized domain names (IDN) posing as trusted brands.</p>
-                        </div>
-                    </div>
-                    <div class="tech-row">
-                        <span class="node-id">03 //</span>
-                        <div class="node-body">
-                            <h4>Heuristic Risk Scoring</h4>
-                            <p>Instant predictive probability classification prior to network packet release.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-
-        <!-- ==============================================
-             SCENE 4: THE SCANNER (Interactive Cyber-Terminal)
-             ============================================== -->
-        <section class="scene scene-scanner" id="scene-3" aria-label="Interactive URL Scanner">
-            <div class="scene-content scene-content-scanner">
-                <div class="scene-overline">
-                    <span class="hud-line"></span>
-                    <span>INTERACTIVE THREAT SCANNER</span>
-                    <span class="hud-line"></span>
+                <div class="scanner-headline-wrap" data-reveal>
+                    <h2 class="section-headline scanner-headline">
+                        DON'T TRUST.<br>
+                        <span class="text-accent">VERIFY.</span>
+                    </h2>
+                    <p class="section-lead">
+                        Test any web address or email link before clicking. Our client diagnostic engine inspects structural parameters in real time.
+                    </p>
                 </div>
 
-                <h2 class="scene-headline scene-headline-compact">
-                    Check Before You <span class="text-alert">Click.</span>
-                </h2>
-
-                <p class="scene-subtext scene-subtext-compact">
-                    Input any suspicious website address or unfamiliar link for real-time threat evaluation.
-                </p>
-
-                <!-- Cyber-Terminal HUD Scanner -->
-                <div class="cyber-terminal" id="terminal">
-                    <div class="terminal-header">
-                        <div class="terminal-status">
-                            <span class="terminal-dot"></span>
-                            <span class="terminal-meta">HEURISTIC ENGINE // STANDBY</span>
+                <!-- Functional Interactive Scanner Terminal -->
+                <div class="scanner-terminal" data-reveal>
+                    <div class="terminal-bar">
+                        <div class="terminal-dots">
+                            <span class="term-dot dot-green"></span>
+                            <span class="term-dot dot-green"></span>
+                            <span class="term-dot dot-green"></span>
                         </div>
-                        <div class="terminal-telemetry">PORT 443 // SECURE</div>
+                        <span class="terminal-meta">URL THREAT DIAGNOSTIC CONSOLE // PROTOTYPE INTERFACE</span>
+                        <span class="terminal-port">PORT 443 // ENCRYPTED</span>
                     </div>
 
-                    <div class="terminal-body">
-                        <div class="input-line">
-                            <span class="terminal-prompt">&gt;</span>
-                            <input
-                                type="text"
-                                id="urlInput"
-                                placeholder="Enter or paste URL (e.g. https://secure-bank-login.xyz)"
-                                autocomplete="off"
-                                spellcheck="false"
-                            >
-                            <button id="scanButton" onclick="scanURL()">
-                                <span class="scan-btn-glow"></span>
-                                <span class="scan-btn-label">SCAN URL</span>
+                    <div class="scanner-terminal-body">
+                        <!-- Input Form -->
+                        <form class="scanner-form" id="scannerForm" onsubmit="event.preventDefault(); scanURL();">
+                            <div class="input-container">
+                                <span class="input-prompt">&gt;</span>
+                                <input
+                                    type="text"
+                                    id="urlInput"
+                                    class="url-input-field"
+                                    placeholder="Enter or paste destination URL (e.g. https://secure-bank-login.xyz)"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    required
+                                >
+                                <button type="button" class="btn-clear" id="btnClear" onclick="clearURLInput()" title="Clear input">×</button>
+                            </div>
+
+                            <button type="submit" id="scanButton" class="btn-scan">
+                                <span class="scan-glow"></span>
+                                <span class="scan-text">SCAN URL</span>
+                                <span class="scan-icon">→</span>
                             </button>
+                        </form>
+
+                        <!-- Progress / Scanning State (Hidden by default) -->
+                        <div class="scanner-progress-state" id="scannerProgress" style="display: none;">
+                            <div class="radar-scan-line"></div>
+                            <div class="progress-info">
+                                <span class="progress-pulse"></span>
+                                <span class="progress-label" id="progressStatusText">INITIALIZING LEXICAL PARSER...</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
                         </div>
 
-                        <div class="terminal-note">
-                            <span class="note-icon">🔒</span>
-                            <span>Safe sandboxed analysis. Zero network payload execution on your machine.</span>
+                        <!-- Result Box Display -->
+                        <div id="resultBox" class="scanner-result-box" style="display: none;"></div>
+
+                        <!-- Interactive Demo Preset Chips -->
+                        <div class="preset-chips-wrap">
+                            <span class="preset-label">QUICK TEST PRESETS:</span>
+                            <button type="button" class="preset-chip" onclick="loadPreset('https://paypal.com-security-verify.xyz/login')">Phishing Demo</button>
+                            <button type="button" class="preset-chip" onclick="loadPreset('http://192.168.1.1/admin-portal/bank')">IP Address Demo</button>
+                            <button type="button" class="preset-chip" onclick="loadPreset('https://github.com/torvalds/linux')">Benign Demo</button>
                         </div>
 
-                        <!-- Live Diagnostic Output Box -->
-                        <div id="resultBox" class="result-box"></div>
+                        <!-- Scanner Disclaimer -->
+                        <div class="scanner-disclaimer">
+                            <span class="disclaimer-icon">ℹ</span>
+                            <span>PROTOTYPE ENGINE // Demonstration interface with real-time heuristic validation. Structured for seamless connection to Python ML inference API.</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -239,45 +375,76 @@
 
 
         <!-- ==============================================
-             SCENE 5: THE PROMISE & CLOSING
+             SECTION 05 — OUR PROMISE
              ============================================== -->
-        <section class="scene scene-promise" id="scene-4" aria-label="Closing Promise and Credits">
-            <div class="scene-content scene-content-center">
-                <div class="scene-overline text-icy">
-                    <span class="hud-line"></span>
-                    <span>THE ASSURANCE</span>
-                    <span class="hud-line"></span>
+        <section class="section section-promise" id="promise" aria-label="Our Promise">
+            <div class="section-inner promise-inner">
+                <div class="section-tag" data-reveal>
+                    <span class="tag-bullet"></span>
+                    <span>05 / OUR PROMISE</span>
                 </div>
 
-                <h2 class="scene-headline">
-                    Browse With <span class="text-glow">Confidence.</span>
-                </h2>
+                <div class="promise-stage" data-reveal>
+                    <!-- Security Geometric Emblem -->
+                    <div class="promise-emblem">
+                        <svg class="emblem-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <polygon points="60,10 105,32 105,75 60,110 15,75 15,32" stroke="#88B020" stroke-width="2.5" fill="none" class="emblem-shield-outline" />
+                            <polygon points="60,24 92,40 92,70 60,96 28,70 28,40" stroke="#344725" stroke-width="1.5" fill="rgba(10, 16, 8, 0.6)" />
+                            <polyline points="42,60 54,72 78,48" stroke="#A0C000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="emblem-check" />
+                        </svg>
+                    </div>
 
-                <p class="scene-subtext scene-subtext-wide">
-                    The modern internet should inspire exploration, not vulnerability.
-                    PhishGuard pairs artificial intelligence with proactive vigilance to build
-                    a safer digital frontier for every user.
-                </p>
+                    <h2 class="section-headline promise-headline">
+                        A SAFER INTERNET<br>
+                        <span class="text-accent">STARTS WITH ONE CHECK.</span>
+                    </h2>
 
-                <!-- Minimalist Cinematic Footer HUD -->
-                <footer class="cinematic-footer">
-                    <div class="footer-brand">Phish<span>Guard.</span></div>
-                    <div class="footer-meta">AI-Based Phishing Website &amp; URL Detection System</div>
-                    <div class="footer-copyright">© 2026 PhishGuard Project. All rights reserved.</div>
+                    <p class="section-lead promise-lead">
+                        Every link deserves a second look. Every click deserves confidence.
+                    </p>
 
-                    <button class="return-top-btn" onclick="jumpToScene(0)">
-                        <span>↑ RETURN TO APEX</span>
-                    </button>
+                    <div class="promise-actions">
+                        <button class="btn-primary-action" onclick="scrollToSection('scanner')">
+                            <span class="action-glow"></span>
+                            <span>SCAN A URL NOW</span>
+                            <span class="action-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <footer class="cyber-footer">
+                    <div class="footer-top">
+                        <div class="footer-brand-wrap">
+                            <span class="footer-brand-name">PHISHGUARD</span>
+                            <span class="footer-brand-tag">AI-BASED PHISHING WEBSITE &amp; URL DETECTION SYSTEM</span>
+                        </div>
+
+                        <div class="footer-nav">
+                            <a href="#intro" onclick="scrollToSection('intro'); return false;">01 INTRO</a>
+                            <a href="#threat" onclick="scrollToSection('threat'); return false;">02 THREAT</a>
+                            <a href="#tech" onclick="scrollToSection('tech'); return false;">03 AI TECH</a>
+                            <a href="#scanner" onclick="scrollToSection('scanner'); return false;">04 SCANNER</a>
+                            <a href="#promise" onclick="scrollToSection('promise'); return false;">05 PROMISE</a>
+                        </div>
+                    </div>
+
+                    <div class="footer-bottom">
+                        <span class="footer-copyright">© 2026 PHISHGUARD. ALL RIGHTS RESERVED.</span>
+                        <button class="footer-top-btn" onclick="scrollToSection('intro')">
+                            <span>↑ RETURN TO APEX</span>
+                        </button>
+                    </div>
                 </footer>
             </div>
         </section>
 
     </main>
 
-    <!-- Official Lenis Smooth Scroll Library (CDN) -->
+    <!-- Lenis Smooth Scroll Library (CDN) -->
     <script src="https://unpkg.com/lenis@1/dist/lenis.min.js"></script>
 
+    <!-- Project Script -->
     <script src="{{ url_for('static', filename='script.js') }}"></script>
-
 </body>
 </html>

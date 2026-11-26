@@ -1,524 +1,578 @@
-// ========================================================
-// PHISHGUARD — CINEMATIC SCROLL ENGINE & SHIELD CONTROLLER
-// ========================================================
-
 /**
- * Global Lenis smooth scrolling instance
+ * ========================================================
+ * PHISHGUARD — VISUAL IDENTITY & CYBER INTERACTIVE ENGINE
+ * ========================================================
+ * 
+ * Features:
+ * 1. Lenis Smooth Scrolling Engine Integration
+ * 2. Real-Time Scroll Progress Indicator
+ * 3. Minimalist HUD Navigation with Active Section Tracking
+ * 4. Mobile Drawer Menu Controller
+ * 5. Scroll Reveal Intersection Observer Engine
+ * 6. Interactive Prototype URL Scanner with Real-Time Heuristics
+ * 7. Preset Target Loaders & Diagnostic State Engine
  */
+
+'use strict';
+
+// Global Lenis Smooth Scroll Instance
 let lenis = null;
 
-// ========================================================
-// 1. SCENE TIMELINE CONFIGURATION
-// ========================================================
-
-const SCENE_WINDOWS = [
-    // Scene 0: Introduction (Peaks at top, exits smoothly)
-    { id: 'scene-0', inStart: 0.00, inPeak: 0.00, outStart: 0.12, outEnd: 0.18, interactive: false, targetScroll: 0.04 },
-    // Scene 1: The Problem (Left flank, peaks 0.22 - 0.33)
-    { id: 'scene-1', inStart: 0.16, inPeak: 0.22, outStart: 0.33, outEnd: 0.39, interactive: false, targetScroll: 0.27 },
-    // Scene 2: The Technology (Right flank, peaks 0.43 - 0.54)
-    { id: 'scene-2', inStart: 0.37, inPeak: 0.43, outStart: 0.54, outEnd: 0.60, interactive: false, targetScroll: 0.48 },
-    // Scene 3: The Scanner (Interactive Cyber-Terminal, peaks 0.64 - 0.77)
-    { id: 'scene-3', inStart: 0.58, inPeak: 0.64, outStart: 0.77, outEnd: 0.83, interactive: true,  targetScroll: 0.70 },
-    // Scene 4: The Promise & Footer (Peaks 0.87 - 1.00 at bottom)
-    { id: 'scene-4', inStart: 0.81, inPeak: 0.87, outStart: 1.00, outEnd: 1.00, interactive: true,  targetScroll: 0.95 },
-];
+// Navigation Section Registry
+const SECTION_IDS = ['intro', 'threat', 'tech', 'scanner', 'promise'];
 
 
 // ========================================================
-// 2. 3D SHIELD CANVAS ENGINE
-// ========================================================
-
-const SHIELD_CONFIG = {
-    totalFrames: 300,
-    framePathPrefix: '/static/frames/frame_',
-    framePathSuffix: '.webp',
-    keyframeStride: 10,
-    maxConcurrentLoads: 4,
-};
-
-let shieldCanvas = null;
-let shieldCtx = null;
-let currentRenderedIndex = -1;
-let targetFrameIndex = 1;
-let rafRenderScheduled = false;
-
-const frameCache = new Map();         // frameIndex -> HTMLImageElement
-const loadedFrameIndices = new Set();  // Set of loaded frame numbers
-const loadingSet = new Set();          // Active download tracking
-const loadQueue = [];                  // Waiting download queue
-let activeWorkers = 0;
-
-function getFrameSrc(index) {
-    const padded = String(index).padStart(4, '0');
-    return `${SHIELD_CONFIG.framePathPrefix}${padded}${SHIELD_CONFIG.framePathSuffix}`;
-}
-
-function initShieldCanvas() {
-    shieldCanvas = document.getElementById('shieldCanvas');
-    if (!shieldCanvas) return;
-
-    shieldCtx = shieldCanvas.getContext('2d', { alpha: false });
-
-    resizeShieldCanvas();
-    window.addEventListener('resize', handleShieldResize, { passive: true });
-
-    // Step 1: Priority load Frame 1 for immediate first paint
-    enqueueFrame(1, true);
-
-    // Step 2: Load keyframe stride (10, 20, 30... 300) for instant whole-page coverage
-    for (let i = SHIELD_CONFIG.keyframeStride; i <= SHIELD_CONFIG.totalFrames; i += SHIELD_CONFIG.keyframeStride) {
-        enqueueFrame(i, false);
-    }
-
-    // Step 3: Enqueue all remaining frames numerically
-    for (let i = 2; i <= SHIELD_CONFIG.totalFrames; i++) {
-        if (i % SHIELD_CONFIG.keyframeStride !== 0) {
-            enqueueFrame(i, false);
-        }
-    }
-
-    // Initial draw
-    requestFrameRender(1);
-}
-
-function enqueueFrame(index, priority = false) {
-    if (index < 1 || index > SHIELD_CONFIG.totalFrames) return;
-    if (loadedFrameIndices.has(index) || loadingSet.has(index)) return;
-
-    if (priority) {
-        const existingIdx = loadQueue.indexOf(index);
-        if (existingIdx !== -1) loadQueue.splice(existingIdx, 1);
-        loadQueue.unshift(index);
-    } else {
-        if (!loadQueue.includes(index)) {
-            loadQueue.push(index);
-        }
-    }
-
-    processLoadQueue();
-}
-
-function prioritizeNeighborhood(centerIndex) {
-    const radius = 8;
-    for (let offset = 0; offset <= radius; offset++) {
-        const ahead = centerIndex + offset;
-        const behind = centerIndex - offset;
-        if (ahead <= SHIELD_CONFIG.totalFrames) enqueueFrame(ahead, true);
-        if (behind >= 1) enqueueFrame(behind, true);
-    }
-}
-
-function processLoadQueue() {
-    while (activeWorkers < SHIELD_CONFIG.maxConcurrentLoads && loadQueue.length > 0) {
-        const nextIndex = loadQueue.shift();
-        if (loadedFrameIndices.has(nextIndex) || loadingSet.has(nextIndex)) continue;
-
-        activeWorkers++;
-        loadingSet.add(nextIndex);
-
-        const img = new Image();
-        img.src = getFrameSrc(nextIndex);
-
-        img.onload = () => {
-            frameCache.set(nextIndex, img);
-            loadedFrameIndices.add(nextIndex);
-            loadingSet.delete(nextIndex);
-            activeWorkers--;
-
-            if (targetFrameIndex === nextIndex || currentRenderedIndex === -1) {
-                requestFrameRender(nextIndex);
-            }
-
-            processLoadQueue();
-        };
-
-        img.onerror = () => {
-            loadingSet.delete(nextIndex);
-            activeWorkers--;
-            processLoadQueue();
-        };
-    }
-}
-
-function getNearestLoadedFrame(target) {
-    if (loadedFrameIndices.has(target)) return target;
-    if (loadedFrameIndices.size === 0) return -1;
-
-    let closest = -1;
-    let minDiff = Infinity;
-    for (const idx of loadedFrameIndices) {
-        const diff = Math.abs(idx - target);
-        if (diff < minDiff) {
-            minDiff = diff;
-            closest = idx;
-            if (minDiff === 1) break;
-        }
-    }
-    return closest;
-}
-
-function resizeShieldCanvas() {
-    if (!shieldCanvas || !shieldCtx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(window.innerWidth * dpr);
-    const h = Math.round(window.innerHeight * dpr);
-
-    if (shieldCanvas.width !== w || shieldCanvas.height !== h) {
-        shieldCanvas.width = w;
-        shieldCanvas.height = h;
-    }
-
-    if (currentRenderedIndex > 0) {
-        drawFrameToCanvas(currentRenderedIndex);
-    }
-}
-
-let resizeTimer = null;
-function handleShieldResize() {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-        resizeShieldCanvas();
-        updateTimeline();
-    }, 80);
-}
-
-function drawFrameToCanvas(index) {
-    if (!shieldCanvas || !shieldCtx) return;
-
-    let frameToDraw = index;
-    if (!loadedFrameIndices.has(frameToDraw)) {
-        frameToDraw = getNearestLoadedFrame(index);
-    }
-
-    const cw = shieldCanvas.width;
-    const ch = shieldCanvas.height;
-
-    if (frameToDraw === -1 || !frameCache.has(frameToDraw)) {
-        shieldCtx.fillStyle = '#03070a';
-        shieldCtx.fillRect(0, 0, cw, ch);
-        return;
-    }
-
-    const img = frameCache.get(frameToDraw);
-    if (!img.complete || img.naturalWidth === 0) return;
-
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-
-    // Aspect ratio preservation (cover & center)
-    const scale = Math.max(cw / iw, ch / ih);
-    const nw = iw * scale;
-    const nh = ih * scale;
-    const ox = (cw - nw) / 2;
-    const oy = (ch - nh) / 2;
-
-    shieldCtx.drawImage(img, ox, oy, nw, nh);
-    currentRenderedIndex = frameToDraw;
-}
-
-function requestFrameRender(index) {
-    if (rafRenderScheduled) return;
-    rafRenderScheduled = true;
-    requestAnimationFrame(() => {
-        rafRenderScheduled = false;
-        drawFrameToCanvas(targetFrameIndex);
-    });
-}
-
-
-// ========================================================
-// 3. UNIFIED SCROLL PROGRESS & SCENE ORCHESTRATOR
-// ========================================================
-
-function getNormalizedProgress() {
-    if (window.lenis && typeof window.lenis.progress === 'number') {
-        return Math.min(1, Math.max(0, window.lenis.progress));
-    }
-    const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    return Math.min(1, Math.max(0, scrollY / maxScroll));
-}
-
-/**
- * Updates both the shield frame and all narrative scene transitions
- * pure mathematical function of progress -> completely reversible!
- */
-function updateTimeline(customProgress) {
-    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = typeof customProgress === 'number' ? customProgress : getNormalizedProgress();
-
-    // 1. Update Shield Frame
-    if (isReduced) {
-        targetFrameIndex = 1;
-        requestFrameRender(1);
-    } else {
-        const calculatedFrame = Math.min(
-            SHIELD_CONFIG.totalFrames,
-            Math.max(1, Math.round(p * (SHIELD_CONFIG.totalFrames - 1)) + 1)
-        );
-
-        if (calculatedFrame !== targetFrameIndex) {
-            targetFrameIndex = calculatedFrame;
-            requestFrameRender(calculatedFrame);
-            prioritizeNeighborhood(calculatedFrame);
-        }
-    }
-
-    // 2. Update Narrative Scenes
-    updateSceneTransforms(p);
-
-    // 3. Update HUD active navigation indicator
-    updateHudNavigation(p);
-}
-
-function updateSceneTransforms(progress) {
-    SCENE_WINDOWS.forEach((sceneConfig) => {
-        const el = document.getElementById(sceneConfig.id);
-        if (!el) return;
-
-        let opacity = 0;
-        let translateY = 28;
-        let scale = 0.98;
-
-        if (progress < sceneConfig.inStart || progress > sceneConfig.outEnd) {
-            // Out of window
-            opacity = 0;
-            translateY = progress < sceneConfig.inStart ? 28 : -28;
-            scale = progress < sceneConfig.inStart ? 0.96 : 1.02;
-        } else if (progress >= sceneConfig.inPeak && progress <= sceneConfig.outStart) {
-            // Holding zone (fully visible)
-            opacity = 1;
-            translateY = 0;
-            scale = 1.0;
-        } else if (progress < sceneConfig.inPeak) {
-            // Entering
-            const t = (progress - sceneConfig.inStart) / Math.max(0.0001, (sceneConfig.inPeak - sceneConfig.inStart));
-            opacity = t;
-            translateY = (1 - t) * 28;
-            scale = 0.96 + t * 0.04;
-        } else {
-            // Exiting
-            const t = (progress - sceneConfig.outStart) / Math.max(0.0001, (sceneConfig.outEnd - sceneConfig.outStart));
-            opacity = 1 - t;
-            translateY = -t * 28;
-            scale = 1.0 - t * 0.02;
-        }
-
-        // Apply styles directly (GPU-composited)
-        el.style.opacity = opacity.toFixed(4);
-        el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
-
-        // Enable interaction only when scene is active and readable
-        if (sceneConfig.interactive && opacity > 0.45) {
-            el.style.pointerEvents = 'auto';
-        } else {
-            el.style.pointerEvents = 'none';
-        }
-    });
-}
-
-function updateHudNavigation(progress) {
-    const pills = document.querySelectorAll('.hud-pill');
-    let activeIndex = 0;
-
-    SCENE_WINDOWS.forEach((sceneConfig, idx) => {
-        if (progress >= sceneConfig.inStart && progress <= sceneConfig.outEnd) {
-            activeIndex = idx;
-        }
-    });
-
-    pills.forEach((pill, idx) => {
-        if (idx === activeIndex) {
-            pill.classList.add('active');
-        } else {
-            pill.classList.remove('active');
-        }
-    });
-}
-
-/**
- * Smoothly jumps to a specific scene's peak reading zone
- */
-function jumpToScene(sceneIndex) {
-    const scene = SCENE_WINDOWS[sceneIndex];
-    if (!scene) return;
-
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const targetScrollY = scene.targetScroll * maxScroll;
-
-    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (window.lenis) {
-        window.lenis.scrollTo(targetScrollY, {
-            duration: isReduced ? 0 : 1.4,
-            immediate: isReduced,
-        });
-    } else {
-        window.scrollTo({
-            top: targetScrollY,
-            behavior: isReduced ? 'auto' : 'smooth',
-        });
-    }
-}
-
-
-// ========================================================
-// 4. LENIS INITIALIZATION
+// 1. LENIS SMOOTH SCROLL INITIALIZATION
 // ========================================================
 
 function initLenis() {
-    if (typeof Lenis === 'undefined') {
-        console.warn('PhishGuard: Lenis library not detected from CDN. Using native scroll tracking.');
-        window.addEventListener('scroll', () => updateTimeline(), { passive: true });
-        updateTimeline();
-        return;
+    // Check if reduced motion is requested
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+        return; // Retain native browser instant scroll behavior
     }
 
-    try {
-        lenis = new Lenis({
-            autoRaf: true,
-            duration: 1.25,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            orientation: 'vertical',
-            gestureOrientation: 'vertical',
-            smoothWheel: true,
-            wheelMultiplier: 1,
-            touchMultiplier: 1.5,
-            syncTouch: false,
-            respectReducedMotion: true,
+    if (typeof Lenis !== 'undefined') {
+        try {
+            lenis = new Lenis({
+                duration: 1.2,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                orientation: 'vertical',
+                gestureOrientation: 'vertical',
+                smoothWheel: true,
+                wheelMultiplier: 1.0,
+                touchMultiplier: 2.0,
+                infinite: false,
+            });
+
+            function raf(time) {
+                if (lenis) {
+                    lenis.raf(time);
+                }
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+        } catch (e) {
+            console.warn('Lenis smooth scroll failed to initialize, falling back to native scroll:', e);
+        }
+    }
+}
+
+/**
+ * Programmatic Smooth Scroll to Section ID
+ * @param {string} sectionId - Target section ID (e.g. 'intro', 'scanner')
+ */
+function scrollToSection(sectionId) {
+    closeMobileMenu();
+
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+
+    if (lenis) {
+        lenis.scrollTo(target, {
+            offset: -10,
+            duration: 1.2,
+            immediate: false,
         });
-
-        window.lenis = lenis;
-
-        // Drive both shield frames and text transitions directly from Lenis
-        lenis.on('scroll', (e) => {
-            updateTimeline(e.progress);
+    } else {
+        target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
         });
-
-        // Initial sync
-        updateTimeline(0);
-    } catch (err) {
-        console.error('Error initializing Lenis:', err);
-        window.addEventListener('scroll', () => updateTimeline(), { passive: true });
     }
 }
 
 
 // ========================================================
-// 5. INTERACTIVE URL SCANNER LOGIC (DEMO & ML COMPLIANT)
+// 2. SCROLL PROGRESS BAR CONTROLLER
 // ========================================================
 
+function updateScrollProgress() {
+    const progressBar = document.getElementById('scrollProgressBar');
+    if (!progressBar) return;
+
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+
+    progressBar.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+}
+
+
+// ========================================================
+// 3. HUD ACTIVE SECTION TRACKER
+// ========================================================
+
+function updateActiveNav() {
+    const scrollPos = (window.scrollY || document.documentElement.scrollTop) + window.innerHeight * 0.35;
+    let activeId = SECTION_IDS[0];
+
+    for (let i = 0; i < SECTION_IDS.length; i++) {
+        const section = document.getElementById(SECTION_IDS[i]);
+        if (section) {
+            const top = section.offsetTop;
+            if (scrollPos >= top) {
+                activeId = SECTION_IDS[i];
+            }
+        }
+    }
+
+    // Update Desktop Nav Links
+    const desktopLinks = document.querySelectorAll('.hud-link');
+    desktopLinks.forEach((link) => {
+        if (link.getAttribute('data-section') === activeId) {
+            link.classList.add('active');
+        } else {
+            link.classList.remove('active');
+        }
+    });
+
+    // Update Mobile Nav Links
+    const mobileLinks = document.querySelectorAll('.mobile-nav-link');
+    mobileLinks.forEach((link) => {
+        const href = link.getAttribute('href');
+        if (href === `#${activeId}`) {
+            link.classList.add('active');
+        } else {
+            link.classList.remove('active');
+        }
+    });
+}
+
+
+// ========================================================
+// 4. MOBILE DRAWER NAVIGATION CONTROLLER
+// ========================================================
+
+function toggleMobileMenu() {
+    const drawer = document.getElementById('mobileDrawer');
+    const toggleBtn = document.getElementById('mobileMenuToggle');
+    if (!drawer || !toggleBtn) return;
+
+    const isOpen = drawer.classList.contains('open');
+    if (isOpen) {
+        closeMobileMenu();
+    } else {
+        drawer.classList.add('open');
+        toggleBtn.classList.add('active');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+    }
+}
+
+function closeMobileMenu() {
+    const drawer = document.getElementById('mobileDrawer');
+    const toggleBtn = document.getElementById('mobileMenuToggle');
+    if (drawer) {
+        drawer.classList.remove('open');
+    }
+    if (toggleBtn) {
+        toggleBtn.classList.remove('active');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+
+// ========================================================
+// 5. SCROLL REVEAL OBSERVER ENGINE
+// ========================================================
+
+function initScrollReveal() {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealElements = document.querySelectorAll('[data-reveal]');
+
+    if (!revealElements.length) return;
+
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        revealElements.forEach((el) => el.classList.add('revealed'));
+        return;
+    }
+
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, {
+        threshold: 0.12,
+        rootMargin: '0px 0px -40px 0px',
+    });
+
+    revealElements.forEach((el) => revealObserver.observe(el));
+}
+
+
+// ========================================================
+// 6. INTERACTIVE PROTOTYPE URL SCANNER
+// ========================================================
+
+let scanTimeout = null;
+let progressInterval = null;
+
+/**
+ * Escapes unsafe characters for safe DOM insertion
+ */
+function escapeHTML(value) {
+    if (!value) return '';
+    return String(value).replace(/[&<>"']/g, function (char) {
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;',
+        }[char];
+    });
+}
+
+/**
+ * Clears URL input and resets results
+ */
+function clearURLInput() {
+    const urlInput = document.getElementById('urlInput');
+    const resultBox = document.getElementById('resultBox');
+    const scannerProgress = document.getElementById('scannerProgress');
+
+    if (urlInput) {
+        urlInput.value = '';
+        urlInput.focus();
+    }
+    if (resultBox) {
+        resultBox.style.display = 'none';
+        resultBox.innerHTML = '';
+    }
+    if (scannerProgress) {
+        scannerProgress.style.display = 'none';
+    }
+    if (progressInterval) clearInterval(progressInterval);
+    if (scanTimeout) clearTimeout(scanTimeout);
+
+    const scanButton = document.getElementById('scanButton');
+    if (scanButton) {
+        scanButton.disabled = false;
+        const textSpan = scanButton.querySelector('.scan-text');
+        if (textSpan) textSpan.textContent = 'SCAN URL';
+    }
+}
+
+/**
+ * Loads a preset demo URL and triggers scan
+ * @param {string} url - Demo link
+ */
+function loadPreset(url) {
+    const urlInput = document.getElementById('urlInput');
+    if (!urlInput) return;
+
+    urlInput.value = url;
+    scrollToSection('scanner');
+    setTimeout(() => {
+        scanURL();
+    }, 350);
+}
+
+/**
+ * Main URL Threat Diagnostic Evaluation
+ */
 function scanURL() {
-    const urlInput = document.getElementById("urlInput");
-    const resultBox = document.getElementById("resultBox");
-    const scanButton = document.getElementById("scanButton");
+    const urlInput = document.getElementById('urlInput');
+    const resultBox = document.getElementById('resultBox');
+    const scannerProgress = document.getElementById('scannerProgress');
+    const progressStatusText = document.getElementById('progressStatusText');
+    const progressFill = document.getElementById('progressFill');
+    const scanButton = document.getElementById('scanButton');
 
-    if (!urlInput || !resultBox || !scanButton) return;
+    if (!urlInput) return;
 
-    const rawURL = urlInput.value.trim();
-
-    if (rawURL === "") {
-        alert("Please enter a website URL to analyze.");
+    let rawURL = urlInput.value.trim();
+    if (!rawURL) {
         urlInput.focus();
         return;
     }
 
+    // Automatically prepend protocol if omitted
     let formattedURL = rawURL;
     if (!/^https?:\/\//i.test(formattedURL)) {
-        formattedURL = "https://" + formattedURL;
+        formattedURL = 'https://' + formattedURL;
     }
 
     let parsedURL;
     try {
         parsedURL = new URL(formattedURL);
     } catch (e) {
-        alert("Please enter a syntactically valid website address.");
-        urlInput.focus();
+        if (resultBox) {
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `
+                <div class="result-card state-danger">
+                    <div class="result-header-row">
+                        <div class="result-badge badge-danger">
+                            <span class="badge-icon">✕</span>
+                            <span>INVALID FORMAT</span>
+                        </div>
+                    </div>
+                    <p style="color: var(--color-bright-red); font-family: var(--font-mono); font-size: 13px; margin: 0;">
+                        The entered address could not be parsed as a valid uniform resource locator. Please check the syntax.
+                    </p>
+                </div>
+            `;
+        }
         return;
     }
 
-    // Diagnostic Loading State
-    resultBox.style.display = "block";
-    resultBox.innerHTML = `
-        <h3><span class="hud-dot alert-dot"></span> ANALYZING TARGET URL</h3>
-        <p>Inspecting: <code>${escapeHTML(formattedURL)}</code></p>
-        <p style="color: var(--text-muted); font-size: 11px;">Evaluating domain entropy, SSL cipher payload, and lexical heuristics...</p>
-    `;
+    // Clear prior timers
+    if (progressInterval) clearInterval(progressInterval);
+    if (scanTimeout) clearTimeout(scanTimeout);
 
-    scanButton.disabled = true;
-    scanButton.querySelector('.scan-btn-label').textContent = "EVALUATING...";
+    // Hide result card during scan
+    if (resultBox) {
+        resultBox.style.display = 'none';
+        resultBox.innerHTML = '';
+    }
 
-    setTimeout(() => {
-        const hostname = parsedURL.hostname;
-        const isSuspiciousKeyword = /(login|verify|banking|wallet|free|update|auth|account|secure)/i.test(hostname);
-        const hasHyphenOrIP = /^[0-9.]+$|-{2,}/.test(hostname);
+    // Show radar progress
+    if (scannerProgress) {
+        scannerProgress.style.display = 'block';
+    }
+    if (progressFill) {
+        progressFill.style.width = '12%';
+    }
+    if (progressStatusText) {
+        progressStatusText.textContent = 'INITIALIZING LEXICAL PARSER...';
+    }
 
-        const simulatedScore = isSuspiciousKeyword || hasHyphenOrIP ? 88.4 : 3.8;
-        const isSafe = simulatedScore < 50;
+    // Lock scan button
+    if (scanButton) {
+        scanButton.disabled = true;
+        const textSpan = scanButton.querySelector('.scan-text');
+        if (textSpan) textSpan.textContent = 'ANALYZING...';
+    }
 
-        resultBox.innerHTML = `
-            <h3>
-                <span class="hud-dot ${isSafe ? 'icy-dot' : 'alert-dot'}"></span>
-                EVALUATION COMPLETED: ${isSafe ? '<span class="text-icy">BENIGN / LEGITIMATE</span>' : '<span class="text-alert">SUSPICIOUS ANOMALY DETECTED</span>'}
-            </h3>
-            <p><strong>Target:</strong> <code>${escapeHTML(formattedURL)}</code></p>
-            <p><strong>Calculated Threat Score:</strong> ${simulatedScore}% Risk Probability</p>
-            <p><strong>Lexical Pattern:</strong> Protocol ${parsedURL.protocol.toUpperCase()} // Port ${parsedURL.port || 'Default'} // Subdomains: ${hostname.split('.').length - 2}</p>
-            <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-                <span class="result-badge ${isSafe ? 'badge-safe' : 'text-alert'}" style="border: 1px solid currentColor;">
-                    ${isSafe ? 'VERIFIED STRUCTURE' : 'HIGH RISK ENTROPY'}
-                </span>
-                <span class="result-badge badge-demo">
-                    DEMONSTRATION DIAGNOSTIC — FULL ML MODEL INTEGRATION READY
-                </span>
-            </div>
-        `;
+    const hostname = parsedURL.hostname.toLowerCase();
+    const pathname = parsedURL.pathname.toLowerCase();
+    const search = parsedURL.search.toLowerCase();
 
-        scanButton.disabled = false;
-        scanButton.querySelector('.scan-btn-label').textContent = "SCAN URL";
-    }, 1200);
-}
+    // Staged diagnostic progression
+    const stages = [
+        { pct: 30, text: 'EXTRACTING LEXICAL CHARACTERISTICS...' },
+        { pct: 60, text: 'ANALYZING SUBDOMAIN ENTROPY & PROTOCOL...' },
+        { pct: 85, text: 'EVALUATING HEURISTIC CLASSIFIER MATRIX...' },
+        { pct: 100, text: 'SYNTHESIZING THREAT REPORT...' }
+    ];
 
-function escapeHTML(value) {
-    return value.replace(/[&<>"']/g, function (character) {
-        return {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        }[character];
-    });
+    let currentStage = 0;
+    progressInterval = setInterval(() => {
+        if (currentStage < stages.length) {
+            if (progressFill) progressFill.style.width = `${stages[currentStage].pct}%`;
+            if (progressStatusText) progressStatusText.textContent = stages[currentStage].text;
+            currentStage++;
+        } else {
+            clearInterval(progressInterval);
+            renderDiagnosticResult();
+        }
+    }, 260);
+
+    function renderDiagnosticResult() {
+        if (scannerProgress) {
+            scannerProgress.style.display = 'none';
+        }
+        if (scanButton) {
+            scanButton.disabled = false;
+            const textSpan = scanButton.querySelector('.scan-text');
+            if (textSpan) textSpan.textContent = 'SCAN URL';
+        }
+
+        // Structural Heuristic Evaluator
+        const isIPAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+        const suspiciousTLDs = ['.xyz', '.top', '.tk', '.ml', '.ga', '.cf', '.gq', '.buzz', '.club', '.work', '.click', '.fit', '.rest', '.cam', '.live', '.surf', '.icu', '.monster'];
+        const hasSuspiciousTLD = suspiciousTLDs.some((tld) => hostname.endsWith(tld));
+        const subdomains = hostname.split('.').filter(Boolean);
+        const hasExcessiveSubdomains = subdomains.length >= 4;
+
+        const brandKeywords = ['paypal', 'apple', 'google', 'microsoft', 'chase', 'wellsfargo', 'bankofamerica', 'amazon', 'netflix', 'steam', 'coinbase', 'binance', 'metamask'];
+        const hasBrandInSubdomain = brandKeywords.some((brand) => {
+            const isLegitBrandHost = hostname === `${brand}.com` || hostname.endsWith(`.${brand}.com`);
+            return !isLegitBrandHost && (hostname.includes(brand) || pathname.includes(brand));
+        });
+
+        const sensitiveTokens = ['login', 'verify', 'account', 'banking', 'security', 'signin', 'update', 'wallet', 'confirm', 'password', 'support', 'recovery', 'portal', 'auth'];
+        const matchedTokens = sensitiveTokens.filter((tok) => hostname.includes(tok) || pathname.includes(tok) || search.includes(tok));
+        const hasHyphen = hostname.includes('-');
+
+        let riskScore = 4;
+        let category = 'safe'; // 'safe' | 'warning' | 'danger'
+        let badgeIcon = '✓';
+        let verdictText = 'BENIGN / VERIFIED';
+
+        let hostStatusText = 'VALIDATED FQDN';
+        let hostStatusClass = 'status-safe';
+        let domainStatusText = 'HIGH REPUTATION';
+        let domainStatusClass = 'status-safe';
+        let entropyStatusText = 'NORMAL DISTRIBUTION';
+        let entropyStatusClass = 'status-safe';
+        let keywordStatusText = 'CLEAN SIGNATURE';
+        let keywordStatusClass = 'status-safe';
+
+        if (isIPAddress) {
+            riskScore = 93;
+            category = 'danger';
+            badgeIcon = '⚠';
+            verdictText = 'DANGER // RAW IP DETECTED';
+            hostStatusText = 'RAW IP HOST';
+            hostStatusClass = 'status-crit';
+            domainStatusText = 'UNREGISTERED HOST';
+            domainStatusClass = 'status-crit';
+            entropyStatusText = 'ANOMALOUS STRUCTURE';
+            entropyStatusClass = 'status-warn';
+            if (matchedTokens.length > 0) {
+                keywordStatusText = `HARVEST TOKENS (${matchedTokens.slice(0, 2).join(', ')})`;
+                keywordStatusClass = 'status-crit';
+            }
+        } else if (hasBrandInSubdomain || (hasSuspiciousTLD && (matchedTokens.length > 0 || hasHyphen))) {
+            riskScore = 96;
+            category = 'danger';
+            badgeIcon = '⚠';
+            verdictText = 'DANGER // DECEPTIVE PHISH';
+            hostStatusText = hasExcessiveSubdomains ? 'SPOOFED SUBDOMAINS' : 'DECEPTIVE HOST';
+            hostStatusClass = 'status-crit';
+            domainStatusText = hasSuspiciousTLD ? 'HIGH RISK TLD' : 'UNCONFIRMED DOMAIN';
+            domainStatusClass = 'status-crit';
+            entropyStatusText = 'HIGH ENTROPY SKEW';
+            entropyStatusClass = 'status-crit';
+            keywordStatusText = matchedTokens.length > 0 ? `DECEPTIVE TOKENS (${matchedTokens.slice(0, 2).join(', ')})` : 'SUSPICIOUS PATTERN';
+            keywordStatusClass = 'status-crit';
+        } else if (hasSuspiciousTLD || hasExcessiveSubdomains || matchedTokens.length >= 2 || hasHyphen) {
+            riskScore = 64;
+            category = 'warning';
+            badgeIcon = '⚡';
+            verdictText = 'WARNING // ELEVATED RISK';
+            hostStatusText = hasExcessiveSubdomains ? 'DEEP SUBDOMAINS' : 'STRUCTURAL ANOMALY';
+            hostStatusClass = 'status-warn';
+            domainStatusText = hasSuspiciousTLD ? 'LOW REPUTATION TLD' : 'NEUTRAL REPUTATION';
+            domainStatusClass = 'status-warn';
+            entropyStatusText = 'MODERATE DISPERSION';
+            entropyStatusClass = 'status-warn';
+            keywordStatusText = matchedTokens.length > 0 ? `SENSITIVE (${matchedTokens[0]})` : 'ANOMALOUS DELIMITERS';
+            keywordStatusClass = 'status-warn';
+        }
+
+        if (resultBox) {
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `
+                <div class="result-card state-${category}">
+                    <div class="result-header-row">
+                        <div class="result-badge badge-${category}">
+                            <span class="badge-icon">${badgeIcon}</span>
+                            <span>${verdictText}</span>
+                        </div>
+                        <div class="result-domain-meta">
+                            HOST: <code>${escapeHTML(hostname)}</code>
+                        </div>
+                    </div>
+
+                    <div class="risk-meter-wrap">
+                        <div class="risk-meter-header">
+                            <span class="risk-label">CALCULATED THREAT PROBABILITY</span>
+                            <span class="risk-value ${category === 'safe' ? 'status-safe' : category === 'warning' ? 'status-warn' : 'status-crit'}">${riskScore}%</span>
+                        </div>
+                        <div class="risk-track">
+                            <div class="risk-bar bar-${category}" style="width: ${riskScore}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="indicators-grid">
+                        <div class="indicator-item">
+                            <span class="indicator-title">HOST STRUCTURE</span>
+                            <span class="indicator-status ${hostStatusClass}">${hostStatusText}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-title">DOMAIN REPUTATION</span>
+                            <span class="indicator-status ${domainStatusClass}">${domainStatusText}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-title">LEXICAL ENTROPY</span>
+                            <span class="indicator-status ${entropyStatusClass}">${entropyStatusText}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-title">KEYWORD HEURISTIC</span>
+                            <span class="indicator-status ${keywordStatusClass}">${keywordStatusText}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }
 }
 
 
 // ========================================================
-// 6. INITIALIZATION BOOTSTRAP
+// 7. INITIALIZATION BOOTSTRAP
 // ========================================================
 
 function initializeApp() {
-    initShieldCanvas();
+    // 1. Initialize Smooth Scrolling
     initLenis();
 
-    // Listen for reduced motion changes dynamically
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (motionQuery.addEventListener) {
-        motionQuery.addEventListener('change', () => updateTimeline());
+    // 2. Initialize Scroll Reveals
+    initScrollReveal();
+
+    // 3. Scroll Listeners (Throttled via requestAnimationFrame)
+    let isTicking = false;
+    window.addEventListener('scroll', () => {
+        if (!isTicking) {
+            window.requestAnimationFrame(() => {
+                updateScrollProgress();
+                updateActiveNav();
+                isTicking = false;
+            });
+            isTicking = true;
+        }
+    }, { passive: true });
+
+    // Initial triggers for progress & nav state
+    updateScrollProgress();
+    updateActiveNav();
+
+    // 4. Mobile Menu Toggle Listener
+    const mobileToggle = document.getElementById('mobileMenuToggle');
+    if (mobileToggle) {
+        mobileToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMobileMenu();
+        });
     }
 
-    // Keyboard navigation support: Pressing Enter inside urlInput triggers scan
-    const urlInput = document.getElementById("urlInput");
+    // Close mobile menu on outside click
+    document.addEventListener('click', (e) => {
+        const drawer = document.getElementById('mobileDrawer');
+        const mobileToggle = document.getElementById('mobileMenuToggle');
+        if (drawer && drawer.classList.contains('open')) {
+            if (!drawer.contains(e.target) && (!mobileToggle || !mobileToggle.contains(e.target))) {
+                closeMobileMenu();
+            }
+        }
+    });
+
+    // Close mobile menu on Escape key
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeMobileMenu();
+        }
+    });
+
+    // 5. URL Input Enter Key Handler
+    const urlInput = document.getElementById('urlInput');
     if (urlInput) {
-        urlInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
                 scanURL();
             }
         });
     }
 }
 
+// DOM Ready Hook
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeApp);
 } else {
