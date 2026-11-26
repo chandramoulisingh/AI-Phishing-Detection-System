@@ -275,7 +275,7 @@ function loadPreset(url) {
 /**
  * Main URL Threat Diagnostic Evaluation
  */
-function scanURL() {
+async function scanURL() {
     const urlInput = document.getElementById('urlInput');
     const resultBox = document.getElementById('resultBox');
     const scannerProgress = document.getElementById('scannerProgress');
@@ -286,18 +286,22 @@ function scanURL() {
     if (!urlInput) return;
 
     let rawURL = urlInput.value.trim();
+
     if (!rawURL) {
         urlInput.focus();
         return;
     }
 
-    // Automatically prepend protocol if omitted
+    // Add protocol if the user hasn't entered one
     let formattedURL = rawURL;
+
     if (!/^https?:\/\//i.test(formattedURL)) {
         formattedURL = 'https://' + formattedURL;
     }
 
+    // Validate URL format
     let parsedURL;
+
     try {
         parsedURL = new URL(formattedURL);
     } catch (e) {
@@ -312,7 +316,7 @@ function scanURL() {
                         </div>
                     </div>
                     <p style="color: var(--color-bright-red); font-family: var(--font-mono); font-size: 13px; margin: 0;">
-                        The entered address could not be parsed as a valid uniform resource locator. Please check the syntax.
+                        Invalid URL format. Please check the address and try again.
                     </p>
                 </div>
             `;
@@ -320,188 +324,301 @@ function scanURL() {
         return;
     }
 
-    // Clear prior timers
+    // Only allow HTTP and HTTPS URLs
+    if (!['http:', 'https:'].includes(parsedURL.protocol)) {
+        if (resultBox) {
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `
+                <div class="result-card state-danger">
+                    <div class="result-header-row">
+                        <div class="result-badge badge-danger">
+                            <span class="badge-icon">✕</span>
+                            <span>INVALID PROTOCOL</span>
+                        </div>
+                    </div>
+                    <p style="color: var(--color-bright-red); font-family: var(--font-mono); font-size: 13px; margin: 0;">
+                        Only HTTP and HTTPS URLs can be scanned.
+                    </p>
+                </div>
+            `;
+        }
+        return;
+    }
+
+    // Clear previous scan timers
     if (progressInterval) clearInterval(progressInterval);
     if (scanTimeout) clearTimeout(scanTimeout);
 
-    // Hide result card during scan
+    // Hide previous results
     if (resultBox) {
         resultBox.style.display = 'none';
         resultBox.innerHTML = '';
     }
 
-    // Show radar progress
+    // Show scanner progress UI
     if (scannerProgress) {
         scannerProgress.style.display = 'block';
     }
+
     if (progressFill) {
         progressFill.style.width = '12%';
     }
+
     if (progressStatusText) {
-        progressStatusText.textContent = 'INITIALIZING LEXICAL PARSER...';
+        progressStatusText.textContent = 'INITIALIZING AI THREAT ENGINE...';
     }
 
-    // Lock scan button
+    // Disable scan button during analysis
     if (scanButton) {
         scanButton.disabled = true;
+
         const textSpan = scanButton.querySelector('.scan-text');
         if (textSpan) textSpan.textContent = 'ANALYZING...';
     }
 
-    const hostname = parsedURL.hostname.toLowerCase();
-    const pathname = parsedURL.pathname.toLowerCase();
-    const search = parsedURL.search.toLowerCase();
-
-    // Staged diagnostic progression
+    // Progress animation while real API is processing
     const stages = [
-        { pct: 30, text: 'EXTRACTING LEXICAL CHARACTERISTICS...' },
-        { pct: 60, text: 'ANALYZING SUBDOMAIN ENTROPY & PROTOCOL...' },
-        { pct: 85, text: 'EVALUATING HEURISTIC CLASSIFIER MATRIX...' },
-        { pct: 100, text: 'SYNTHESIZING THREAT REPORT...' }
+        { pct: 30, text: 'EXTRACTING URL FEATURES...' },
+        { pct: 55, text: 'ANALYZING DOMAIN STRUCTURE...' },
+        { pct: 75, text: 'RUNNING RANDOM FOREST CLASSIFIER...' },
+        { pct: 90, text: 'CALCULATING THREAT PROBABILITY...' }
     ];
 
     let currentStage = 0;
+
     progressInterval = setInterval(() => {
         if (currentStage < stages.length) {
-            if (progressFill) progressFill.style.width = `${stages[currentStage].pct}%`;
-            if (progressStatusText) progressStatusText.textContent = stages[currentStage].text;
-            currentStage++;
-        } else {
-            clearInterval(progressInterval);
-            renderDiagnosticResult();
-        }
-    }, 260);
+            if (progressFill) {
+                progressFill.style.width = `${stages[currentStage].pct}%`;
+            }
 
-    function renderDiagnosticResult() {
+            if (progressStatusText) {
+                progressStatusText.textContent = stages[currentStage].text;
+            }
+
+            currentStage++;
+        }
+    }, 400);
+
+    try {
+        // REAL REQUEST TO FLASK ML BACKEND
+        const response = await fetch('/api/scan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                url: formattedURL
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Scan request failed.');
+        }
+
+        // Stop progress animation
+        if (progressInterval) {
+            clearInterval(progressInterval);
+            progressInterval = null;
+        }
+
+        if (progressFill) {
+            progressFill.style.width = '100%';
+        }
+
+        if (progressStatusText) {
+            progressStatusText.textContent = 'AI ANALYSIS COMPLETE.';
+        }
+
+        // Small delay so the completion state is visible
+        await new Promise(resolve => setTimeout(resolve, 350));
+
         if (scannerProgress) {
             scannerProgress.style.display = 'none';
         }
+
+        // Restore scan button
         if (scanButton) {
             scanButton.disabled = false;
+
             const textSpan = scanButton.querySelector('.scan-text');
             if (textSpan) textSpan.textContent = 'SCAN URL';
         }
 
-        // Structural Heuristic Evaluator
-        const isIPAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-        const suspiciousTLDs = ['.xyz', '.top', '.tk', '.ml', '.ga', '.cf', '.gq', '.buzz', '.club', '.work', '.click', '.fit', '.rest', '.cam', '.live', '.surf', '.icu', '.monster'];
-        const hasSuspiciousTLD = suspiciousTLDs.some((tld) => hostname.endsWith(tld));
-        const subdomains = hostname.split('.').filter(Boolean);
-        const hasExcessiveSubdomains = subdomains.length >= 4;
+        // Render REAL model output
+        renderMLResult(data, parsedURL.hostname);
 
-        const brandKeywords = ['paypal', 'apple', 'google', 'microsoft', 'chase', 'wellsfargo', 'bankofamerica', 'amazon', 'netflix', 'steam', 'coinbase', 'binance', 'metamask'];
-        const hasBrandInSubdomain = brandKeywords.some((brand) => {
-            const isLegitBrandHost = hostname === `${brand}.com` || hostname.endsWith(`.${brand}.com`);
-            return !isLegitBrandHost && (hostname.includes(brand) || pathname.includes(brand));
-        });
+    } catch (error) {
+        console.error('PhishGuard API Error:', error);
 
-        const sensitiveTokens = ['login', 'verify', 'account', 'banking', 'security', 'signin', 'update', 'wallet', 'confirm', 'password', 'support', 'recovery', 'portal', 'auth'];
-        const matchedTokens = sensitiveTokens.filter((tok) => hostname.includes(tok) || pathname.includes(tok) || search.includes(tok));
-        const hasHyphen = hostname.includes('-');
+        if (progressInterval) {
+            clearInterval(progressInterval);
+            progressInterval = null;
+        }
 
-        let riskScore = 4;
-        let category = 'safe'; // 'safe' | 'warning' | 'danger'
-        let badgeIcon = '✓';
-        let verdictText = 'BENIGN / VERIFIED';
+        if (scannerProgress) {
+            scannerProgress.style.display = 'none';
+        }
 
-        let hostStatusText = 'VALIDATED FQDN';
-        let hostStatusClass = 'status-safe';
-        let domainStatusText = 'HIGH REPUTATION';
-        let domainStatusClass = 'status-safe';
-        let entropyStatusText = 'NORMAL DISTRIBUTION';
-        let entropyStatusClass = 'status-safe';
-        let keywordStatusText = 'CLEAN SIGNATURE';
-        let keywordStatusClass = 'status-safe';
+        if (scanButton) {
+            scanButton.disabled = false;
 
-        if (isIPAddress) {
-            riskScore = 93;
-            category = 'danger';
-            badgeIcon = '⚠';
-            verdictText = 'DANGER // RAW IP DETECTED';
-            hostStatusText = 'RAW IP HOST';
-            hostStatusClass = 'status-crit';
-            domainStatusText = 'UNREGISTERED HOST';
-            domainStatusClass = 'status-crit';
-            entropyStatusText = 'ANOMALOUS STRUCTURE';
-            entropyStatusClass = 'status-warn';
-            if (matchedTokens.length > 0) {
-                keywordStatusText = `HARVEST TOKENS (${matchedTokens.slice(0, 2).join(', ')})`;
-                keywordStatusClass = 'status-crit';
-            }
-        } else if (hasBrandInSubdomain || (hasSuspiciousTLD && (matchedTokens.length > 0 || hasHyphen))) {
-            riskScore = 96;
-            category = 'danger';
-            badgeIcon = '⚠';
-            verdictText = 'DANGER // DECEPTIVE PHISH';
-            hostStatusText = hasExcessiveSubdomains ? 'SPOOFED SUBDOMAINS' : 'DECEPTIVE HOST';
-            hostStatusClass = 'status-crit';
-            domainStatusText = hasSuspiciousTLD ? 'HIGH RISK TLD' : 'UNCONFIRMED DOMAIN';
-            domainStatusClass = 'status-crit';
-            entropyStatusText = 'HIGH ENTROPY SKEW';
-            entropyStatusClass = 'status-crit';
-            keywordStatusText = matchedTokens.length > 0 ? `DECEPTIVE TOKENS (${matchedTokens.slice(0, 2).join(', ')})` : 'SUSPICIOUS PATTERN';
-            keywordStatusClass = 'status-crit';
-        } else if (hasSuspiciousTLD || hasExcessiveSubdomains || matchedTokens.length >= 2 || hasHyphen) {
-            riskScore = 64;
-            category = 'warning';
-            badgeIcon = '⚡';
-            verdictText = 'WARNING // ELEVATED RISK';
-            hostStatusText = hasExcessiveSubdomains ? 'DEEP SUBDOMAINS' : 'STRUCTURAL ANOMALY';
-            hostStatusClass = 'status-warn';
-            domainStatusText = hasSuspiciousTLD ? 'LOW REPUTATION TLD' : 'NEUTRAL REPUTATION';
-            domainStatusClass = 'status-warn';
-            entropyStatusText = 'MODERATE DISPERSION';
-            entropyStatusClass = 'status-warn';
-            keywordStatusText = matchedTokens.length > 0 ? `SENSITIVE (${matchedTokens[0]})` : 'ANOMALOUS DELIMITERS';
-            keywordStatusClass = 'status-warn';
+            const textSpan = scanButton.querySelector('.scan-text');
+            if (textSpan) textSpan.textContent = 'SCAN URL';
         }
 
         if (resultBox) {
             resultBox.style.display = 'block';
+
             resultBox.innerHTML = `
-                <div class="result-card state-${category}">
+                <div class="result-card state-danger">
                     <div class="result-header-row">
-                        <div class="result-badge badge-${category}">
-                            <span class="badge-icon">${badgeIcon}</span>
-                            <span>${verdictText}</span>
-                        </div>
-                        <div class="result-domain-meta">
-                            HOST: <code>${escapeHTML(hostname)}</code>
+                        <div class="result-badge badge-danger">
+                            <span class="badge-icon">✕</span>
+                            <span>SCAN FAILED</span>
                         </div>
                     </div>
 
-                    <div class="risk-meter-wrap">
-                        <div class="risk-meter-header">
-                            <span class="risk-label">CALCULATED THREAT PROBABILITY</span>
-                            <span class="risk-value ${category === 'safe' ? 'status-safe' : category === 'warning' ? 'status-warn' : 'status-crit'}">${riskScore}%</span>
-                        </div>
-                        <div class="risk-track">
-                            <div class="risk-bar bar-${category}" style="width: ${riskScore}%;"></div>
-                        </div>
-                    </div>
+                    <p style="color: var(--color-bright-red); font-family: var(--font-mono); font-size: 13px; margin: 0;">
+                        ${escapeHTML(error.message)}
+                    </p>
 
-                    <div class="indicators-grid">
-                        <div class="indicator-item">
-                            <span class="indicator-title">HOST STRUCTURE</span>
-                            <span class="indicator-status ${hostStatusClass}">${hostStatusText}</span>
-                        </div>
-                        <div class="indicator-item">
-                            <span class="indicator-title">DOMAIN REPUTATION</span>
-                            <span class="indicator-status ${domainStatusClass}">${domainStatusText}</span>
-                        </div>
-                        <div class="indicator-item">
-                            <span class="indicator-title">LEXICAL ENTROPY</span>
-                            <span class="indicator-status ${entropyStatusClass}">${entropyStatusText}</span>
-                        </div>
-                        <div class="indicator-item">
-                            <span class="indicator-title">KEYWORD HEURISTIC</span>
-                            <span class="indicator-status ${keywordStatusClass}">${keywordStatusText}</span>
-                        </div>
-                    </div>
+                    <p style="color: var(--color-body); font-size: 12px; margin-top: 10px;">
+                        Make sure the PhishGuard Flask backend is running and try again.
+                    </p>
                 </div>
             `;
         }
     }
+}
+
+
+/**
+ * Render results received from the actual Random Forest model
+ */
+function renderMLResult(data, hostname) {
+    const resultBox = document.getElementById('resultBox');
+
+    if (!resultBox) return;
+
+    const isPhishing = data.prediction === 'PHISHING';
+
+    const riskLevel = (data.risk_level || 'LOW').toUpperCase();
+
+    let category = 'safe';
+    let badgeIcon = '✓';
+
+    if (riskLevel === 'HIGH' || isPhishing) {
+        category = 'danger';
+        badgeIcon = '⚠';
+    } else if (riskLevel === 'MEDIUM') {
+        category = 'warning';
+        badgeIcon = '⚡';
+    }
+
+    const verdictText = isPhishing
+        ? 'THREAT DETECTED // PHISHING'
+        : 'ANALYSIS COMPLETE // LEGITIMATE';
+
+    const riskScore = Number(data.risk_score) || 0;
+
+    const riskColorClass = category === 'safe'
+        ? 'status-safe'
+        : category === 'warning'
+            ? 'status-warn'
+            : 'status-crit';
+
+    const hostStatusText = isPhishing
+        ? 'SUSPICIOUS HOST'
+        : 'HOST ANALYZED';
+
+    const domainStatusText = riskLevel === 'HIGH'
+        ? 'HIGH RISK'
+        : riskLevel === 'MEDIUM'
+            ? 'MODERATE RISK'
+            : 'LOW RISK';
+
+    const entropyStatusText = isPhishing
+        ? 'SUSPICIOUS URL PATTERN'
+        : 'MODEL ANALYSIS COMPLETE';
+
+    const keywordStatusText = isPhishing
+        ? 'THREAT PATTERN DETECTED'
+        : 'NO THREAT CLASSIFICATION';
+
+    resultBox.style.display = 'block';
+
+    resultBox.innerHTML = `
+        <div class="result-card state-${category}">
+
+            <div class="result-header-row">
+
+                <div class="result-badge badge-${category}">
+                    <span class="badge-icon">${badgeIcon}</span>
+                    <span>${verdictText}</span>
+                </div>
+
+                <div class="result-domain-meta">
+                    HOST: <code>${escapeHTML(hostname)}</code>
+                </div>
+
+            </div>
+
+            <div class="risk-meter-wrap">
+
+                <div class="risk-meter-header">
+                    <span class="risk-label">AI PHISHING RISK SCORE</span>
+
+                    <span class="risk-value ${riskColorClass}">
+                        ${riskScore}%
+                    </span>
+                </div>
+
+                <div class="risk-track">
+                    <div
+                        class="risk-bar bar-${category}"
+                        style="width: ${Math.min(100, Math.max(0, riskScore))}%;"
+                    ></div>
+                </div>
+
+            </div>
+
+            <div class="indicators-grid">
+
+                <div class="indicator-item">
+                    <span class="indicator-title">MODEL VERDICT</span>
+                    <span class="indicator-status ${isPhishing ? 'status-crit' : 'status-safe'}">
+                        ${isPhishing ? 'PHISHING DETECTED' : 'LEGITIMATE'}
+                    </span>
+                </div>
+
+                <div class="indicator-item">
+                    <span class="indicator-title">RISK LEVEL</span>
+                    <span class="indicator-status ${riskColorClass}">
+                        ${escapeHTML(riskLevel)}
+                    </span>
+                </div>
+
+                <div class="indicator-item">
+                    <span class="indicator-title">HOST ANALYSIS</span>
+                    <span class="indicator-status ${isPhishing ? 'status-crit' : 'status-safe'}">
+                        ${hostStatusText}
+                    </span>
+                </div>
+
+                <div class="indicator-item">
+                    <span class="indicator-title">AI MODEL</span>
+                    <span class="indicator-status status-safe">
+                        ${escapeHTML(data.model || 'Random Forest')}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+    `;
 }
 
 
